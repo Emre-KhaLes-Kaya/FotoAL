@@ -213,12 +213,38 @@ export const PhotographerDashboard: React.FC = () => {
       {tab === 'orders' && (
         <div className="space-y-3">
           {orders.map(o => (
-            <div key={o.id} className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-5">
+            <div key={o.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5">
               <div>
                 <div className="font-bold text-slate-900">{o.orderNumber} — {o.customerName}</div>
                 <div className="text-xs text-slate-500">{o.totalAmount} ₺ • Ödeme: {o.paymentStatus}</div>
               </div>
-              <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">{o.status}</span>
+              <div className="flex items-center gap-2">
+                <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">{o.status}</span>
+                {o.status === 'Pending' && (
+                  <button
+                    onClick={async () => { await apiFetch(`/orders/${o.id}/status`, { method: 'PATCH', body: JSON.stringify(2) }); loadStoreData(); }}
+                    className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white"
+                  >
+                    Hazırla
+                  </button>
+                )}
+                {o.status === 'Preparing' && (
+                  <button
+                    onClick={async () => { await apiFetch(`/orders/${o.id}/status`, { method: 'PATCH', body: JSON.stringify(3) }); loadStoreData(); }}
+                    className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white"
+                  >
+                    Teslime Hazır
+                  </button>
+                )}
+                {o.status === 'ReadyForPickup' && (
+                  <button
+                    onClick={async () => { await apiFetch(`/orders/${o.id}/status`, { method: 'PATCH', body: JSON.stringify(4) }); loadStoreData(); }}
+                    className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white"
+                  >
+                    Teslim Edildi
+                  </button>
+                )}
+              </div>
             </div>
           ))}
         </div>

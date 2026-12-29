@@ -153,10 +153,34 @@ export const StorePage: React.FC = () => {
                   <p className="text-sm text-slate-600 mt-1">{p.description}</p>
                   <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2">
                     {p.variants.map(v => (
-                      <div key={v.id} className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm">
-                        <div className="font-semibold text-slate-900">{v.size} • {v.finish}</div>
-                        <div className="text-xs text-slate-500">{v.hasBorder ? 'Kenarlı' : 'Kenarsız'}</div>
-                        <div className="mt-1 font-bold text-indigo-600">{v.unitPrice.toLocaleString('tr-TR')} ₺</div>
+                      <div key={v.id} className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm flex flex-col justify-between">
+                        <div>
+                          <div className="font-semibold text-slate-900">{v.size} • {v.finish}</div>
+                          <div className="text-xs text-slate-500">{v.hasBorder ? 'Kenarlı' : 'Kenarsız'}</div>
+                          <div className="mt-1 font-bold text-indigo-600">{v.unitPrice.toLocaleString('tr-TR')} ₺</div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (!user) { navigate('/giris'); return; }
+                            try {
+                              const ord = await apiFetch<{ id: string; orderNumber: string; totalAmount: number }>('/orders', {
+                                method: 'POST',
+                                body: JSON.stringify({ storeId: store.id, items: [{ productVariantId: v.id, quantity: 1 }], note: 'Mağaza sayfasından baskı siparişi' })
+                              });
+                              await apiFetch(`/orders/${ord.id}/mock-pay`, {
+                                method: 'POST',
+                                body: JSON.stringify({ idempotencyKey: `web-${ord.id}` })
+                              });
+                              setBookingMsg(`Baskı siparişiniz (${ord.orderNumber} - ${ord.totalAmount} ₺) oluşturuldu ve Sandbox ile ödendi!`);
+                            } catch (err: any) {
+                              setErrorMsg(err.message || 'Sipariş oluşturulamadı.');
+                            }
+                          }}
+                          className="mt-3 w-full rounded-lg bg-slate-900 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 transition-colors"
+                        >
+                          1 Adet Sipariş Ver
+                        </button>
                       </div>
                     ))}
                   </div>

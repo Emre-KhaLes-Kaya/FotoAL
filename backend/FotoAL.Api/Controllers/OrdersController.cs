@@ -121,6 +121,23 @@ public class OrdersController : ControllerBase
         return Ok(items);
     }
 
+    [Authorize(Roles = "PhotographerOwner,PhotographerStaff")]
+    [HttpPatch("{id:guid}/status")]
+    public async Task<IActionResult> UpdateStatus(Guid id, [FromBody] OrderStatus status)
+    {
+        var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var order = await _db.Orders.FirstOrDefaultAsync(o => o.Id == id);
+        if (order == null) return NotFound();
+
+        var isMember = await _db.StoreMemberships.AnyAsync(m => m.StoreId == order.StoreId && m.UserId == userId && m.IsActive);
+        if (!isMember) return Forbid();
+
+        order.Status = status;
+        order.UpdatedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+        return Ok(new { order.Id, Status = order.Status.ToString() });
+    }
+
     public record MockPayRequest(string IdempotencyKey);
 
     [Authorize]
