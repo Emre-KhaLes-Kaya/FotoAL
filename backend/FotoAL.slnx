@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="FotoAL.Api/FotoAL.Api.csproj" />
+  <Project Path="FotoAL.Tests/FotoAL.Tests.csproj" />
+</Solution>
