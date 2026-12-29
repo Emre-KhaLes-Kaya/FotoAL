@@ -98,6 +98,55 @@ export const AuthPage: React.FC<{ mode: 'login' | 'register' }> = ({ mode }) => 
           </button>
         </form>
 
+        <div className="mt-4">
+          <button
+            type="button"
+            onClick={() => setGmailOpen(!gmailOpen)}
+            className="w-full flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+          >
+            <span className="font-bold text-red-500">G</span> Gmail ile Hızlı Giriş
+          </button>
+
+          {gmailOpen && (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setError('');
+                setLoading(true);
+                try {
+                  const parts = gmailName.trim().split(' ');
+                  await loginWithGoogle(gmailEmail, parts[0] || 'Google', parts.slice(1).join(' ') || 'Kullanıcısı');
+                  navigate('/kasam');
+                } catch (err: any) {
+                  setError(err.message || 'Gmail girişi başarısız.');
+                } finally {
+                  setLoading(false);
+                }
+              }}
+              className="mt-3 space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3"
+            >
+              <input
+                type="email"
+                required
+                value={gmailEmail}
+                onChange={e => setGmailEmail(e.target.value)}
+                placeholder="ornek@gmail.com"
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
+              />
+              <input
+                type="text"
+                value={gmailName}
+                onChange={e => setGmailName(e.target.value)}
+                placeholder="Ad Soyad (Opsiyonel)"
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
+              />
+              <button type="submit" disabled={loading} className="w-full rounded-lg bg-slate-900 py-2 text-xs font-semibold text-white">
+                Gmail ile Devam Et
+              </button>
+            </form>
+          )}
+        </div>
+
         {mode === 'login' && (
           <div className="mt-6 rounded-xl bg-slate-50 p-3 text-xs text-slate-600 space-y-1">
             <div className="font-semibold text-slate-700">Demo Hesaplar:</div>

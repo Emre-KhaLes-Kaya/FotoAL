@@ -82,21 +82,127 @@ public class AuthController : ControllerBase
             .FirstOrDefaultAsync(u => u.Email == email);
 
         if (user == null || !user.IsActive)
+        {
+            _db.AuditLogs.Add(new AuditLog
+            {
+                Action = "UserLoginFailed",
+                EntityType = "User",
+                Details = $"Failed login attempt for {email}"
+            });
+            await _db.SaveChangesAsync();
             return Unauthorized(new { message = "E-posta veya şifre hatalı." });
+        }
 
         var hasher = new PasswordHasher<User>();
         var res = hasher.VerifyHashedPassword(user, user.PasswordHash, req.Password);
         if (res == PasswordVerificationResult.Failed)
+        {
+            _db.AuditLogs.Add(new AuditLog
+            {
+                UserId = user.Id,
+                Action = "UserLoginFailed",
+                EntityType = "User",
+                EntityId = user.Id.ToString(),
+                Details = $"Invalid password for {email}"
+            });
+            await _db.SaveChangesAsync();
             return Unauthorized(new { message = "E-posta veya şifre hatalı." });
+        }
 
         var roles = user.UserRoles.Select(ur => ur.Role.Name).ToList();
         var token = _jwt.GenerateToken(user, roles);
+
+        _db.AuditLogs.Add(new AuditLog
+        {
+            UserId = user.Id,
+            Action = "UserLoginSuccess",
+            EntityType = "User",
+            EntityId = user.Id.ToString(),
+            Details = $"Logged in via Email/Password"
+        });
+        await _db.SaveChangesAsync();
 
         return Ok(new
         {
             token,
             user = new { user.Id, user.FirstName, user.LastName, user.Email, user.PhoneNumber, user.EmailVerified, user.PhoneVerified, roles }
         });
+    }
+
+    public record GoogleLoginRequest(string Email, string FirstName, string LastName);
+
+    [HttpPost("google")]
+    public async Task<IActionResult> GoogleLogin([FromBody] GoogleLoginRequest req)
+    {
+        var email = req.Email.Trim().ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(email))
+            return BadRequest(new { message = "Geçerli bir Gmail adresi giriniz." });
+
+        var user = await _db.Users
+            .Include(u => u.UserRoles).ThenInclude(ur => ur.Role)
+            .FirstOrDefaultAsync(u => u.Email == email);
+
+        if (user == null)
+        {
+            var customerRole = await _db.Roles.FirstOrDefaultAsync(r => r.Name == "Customer");
+            if (customerRole == null) return StatusCode(500, new { message = "Rol tanımı bulunamadı." });
+
+            user = new User
+            {
+                FirstName = string.IsNullOrWhiteSpace(req.FirstName) ? "Google" : req.FirstName.Trim(),
+                LastName = string.IsNullOrWhiteSpace(req.LastName) ? "Kullanıcısı" : req.LastName.Trim(),
+                Email = email,
+                EmailVerified = true,
+                PasswordHash = Guid.NewGuid().ToString("N"),
+                CustomerProfile = new CustomerProfile()
+            };
+            user.UserRoles.Add(new UserRole { RoleId = customerRole.Id });
+            _db.Users.Add(user);
+            await _db.SaveChangesAsync();
+
+            user = await _db.Users
+                .Include(u => u.UserRoles).ThenInclude(ur => ur.Role)
+                .FirstAsync(u => u.Id == user.Id);
+        }
+
+        if (!user.IsActive)
+            return Unauthorized(new { message = "Hesabınız pasif durumdadır." });
+
+        var roles = user.UserRoles.Select(ur => ur.Role.Name).ToList();
+        var token = _jwt.GenerateToken(user, roles);
+
+        _db.AuditLogs.Add(new AuditLog
+        {
+            UserId = user.Id,
+            Action = "UserGoogleLogin",
+            EntityType = "User",
+            EntityId = user.Id.ToString(),
+            Details = $"Quick login via Gmail ({email})"
+        });
+        await _db.SaveChangesAsync();
+
+        return Ok(new
+        {
+            token,
+            user = new { user.Id, user.FirstName, user.LastName, user.Email, user.PhoneNumber, user.EmailVerified, user.PhoneVerified, roles }
+        });
+    }
+
+    [Authorize]
+    [HttpPost("logout")]
+    public async Task<IActionResult> Logout()
+    {
+        var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        _db.AuditLogs.Add(new AuditLog
+        {
+            UserId = userId,
+            Action = "UserLogout",
+            EntityType = "User",
+            EntityId = userId.ToString(),
+            Details = "User logged out"
+        });
+        await _db.SaveChangesAsync();
+        return Ok(new { message = "Çıkış kaydedildi." });
     }
 
     [Authorize]

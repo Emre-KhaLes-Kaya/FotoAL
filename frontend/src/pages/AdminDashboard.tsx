@@ -64,6 +64,21 @@ export const AdminDashboard: React.FC = () => {
           ))}
         </div>
       </div>
+
+      <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-6">
+        <h2 className="text-lg font-bold text-slate-900 mb-4">Giriş / Çıkış ve Sistem Kayıtları (Audit Logs)</h2>
+        <div className="space-y-2 max-h-80 overflow-y-auto">
+          {auditLogs.map(log => (
+            <div key={log.id} className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 px-4 py-2.5 text-xs">
+              <div>
+                <span className="font-bold text-indigo-700">{log.action}</span>
+                <span className="ml-2 text-slate-600">{log.details}</span>
+              </div>
+              <span className="text-slate-400">{new Date(log.createdAt).toLocaleString('tr-TR')}</span>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 };

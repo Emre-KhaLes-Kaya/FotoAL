@@ -16,6 +16,7 @@ interface AuthContextType {
   user: UserInfo | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
+  loginWithGoogle: (email: string, firstName: string, lastName: string) => Promise<void>;
   register: (data: { firstName: string; lastName: string; email: string; phoneNumber?: string; password: string; role: string }) => Promise<void>;
   logout: () => void;
   refreshMe: () => Promise<void>;
@@ -73,7 +74,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, refreshMe }}>
+    <AuthContext.Provider value={{ user, loading, login, loginWithGoogle, register, logout, refreshMe }}>
       {children}
     </AuthContext.Provider>
   );
