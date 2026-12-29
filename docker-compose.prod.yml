@@ -8,11 +8,6 @@ services:
       MSSQL_SA_PASSWORD: "${SA_PASSWORD:?SA_PASSWORD environment variable is required}"
     volumes:
       - sqlserver_data:/var/opt/mssql
-    healthcheck:
-      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$${SA_PASSWORD}\" -C -Q 'SELECT 1' || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
 
   api:
     build:
@@ -21,8 +16,7 @@ services:
     container_name: fotoal-api
     restart: unless-stopped
     depends_on:
-      sqlserver:
-        condition: service_healthy
+      - sqlserver
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       UseInMemoryDatabase: "false"
